@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BTTS Oracle</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --border: #1e1e2e;
+    --accent: #00ff88;
+    --accent2: #ff3366;
+    --text: #e0e0f0;
+    --muted: #555577;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(ellipse at 30% 20%, rgba(0,255,136,0.04) 0%, transparent 50%),
+                radial-gradient(ellipse at 70% 80%, rgba(255,51,102,0.04) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  .grid-bg {
+    position: fixed;
+    inset: 0;
+    background-image: linear-gradient(var(--border) 1px, transparent 1px),
+                      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 40px 40px;
+    opacity: 0.3;
+    pointer-events: none;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 760px;
+    position: relative;
+    z-index: 1;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(56px, 12vw, 96px);
+    letter-spacing: 6px;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--accent) 0%, #00ccff 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: pulse 3s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.85; }
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-top: 8px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 32px;
+    margin-bottom: 24px;
+    position: relative;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: var(--accent);
+  }
+
+  .section-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .api-row {
+    display: flex;
+    gap: 12px;
+  }
+
+  input {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    padding: 12px 16px;
+    border-radius: 2px;
+    outline: none;
+    width: 100%;
+    transition: border-color 0.2s;
+  }
+
+  input:focus {
+    border-color: var(--accent);
+  }
+
+  input::placeholder { color: var(--muted); }
+
+  .teams-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  .team-block label {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .odds-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+  }
+
+  .odd-block {
+    text-align: center;
+  }
+
+  .odd-block label {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .odd-block input {
+    text-align: center;
+    font-size: 18px;
+    font-weight: 500;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 18px;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 4px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn:hover {
+    background: #00ffaa;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 32px rgba(0,255,136,0.3);
+  }
+
+  .btn:disabled {
+    background: var(--border);
+    color: var(--muted);
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .btn .spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid #000;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    vertical-align: middle;
+    margin-right: 8px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  #result {
+    display: none;
+  }
+
+  .result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .verdict {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    letter-spacing: 4px;
+  }
+
+  .verdict.btts { color: var(--accent); }
+  .verdict.nobtts { color: var(--accent2); }
+
+  .confidence-bar {
+    width: 100%;
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    margin: 8px 0 20px;
+    overflow: hidden;
+  }
+
+  .confidence-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 1s ease;
+  }
+
+  .confidence-fill.btts { background: var(--accent); }
+  .confidence-fill.nobtts { background: var(--accent2); }
+
+  .analysis-text {
+    font-size: 13px;
+    line-height: 1.9;
+    color: #aaaacc;
+    white-space: pre-wrap;
+  }
+
+  .analysis-text h3 {
+    color: var(--accent);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 2px;
+    margin: 16px 0 8px;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 16px 0;
+  }
+
+  .stat-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 14px;
+    border-radius: 2px;
+  }
+
+  .stat-box .stat-label {
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .stat-box .stat-value {
+    font-size: 16px;
+    color: var(--text);
+  }
+
+  .prob-display {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .prob-item {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 16px;
+    text-align: center;
+    border-radius: 2px;
+  }
+
+  .prob-item .prob-label {
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .prob-item .prob-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 32px;
+    letter-spacing: 2px;
+  }
+
+  .prob-item.btts .prob-value { color: var(--accent); }
+  .prob-item.nobtts .prob-value { color: var(--accent2); }
+
+  .error-msg {
+    color: var(--accent2);
+    font-size: 12px;
+    padding: 12px 16px;
+    border: 1px solid rgba(255,51,102,0.3);
+    background: rgba(255,51,102,0.05);
+    border-radius: 2px;
+    margin-top: 12px;
+    display: none;
+  }
+
+  .implied-probs {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .implied-prob-item {
+    text-align: center;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 10px;
+    border-radius: 2px;
+  }
+
+  .implied-prob-item .ip-label {
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .implied-prob-item .ip-value {
+    font-size: 15px;
+    color: var(--text);
+    margin-top: 4px;
+  }
+
+  @media (max-width: 500px) {
+    .teams-grid { grid-template-columns: 1fr; }
+    .stats-grid { grid-template-columns: 1fr; }
+    .prob-display { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="container">
+
+  <header>
+    <div class="logo">BTTS ORACLE</div>
+    <div class="subtitle">Analisi statistica · Both Teams To Score</div>
+  </header>
+
+  <div id="corsWarning" class="card" style="border-left-color:#ffaa00; display:none;">
+    <div class="section-label" style="color:#ffaa00;">// ⚠ Apri il file nel modo corretto</div>
+    <p style="font-size:12px; line-height:1.8; color:#aaa;">
+      Il browser blocca le chiamate API quando apri il file direttamente (file://).<br>
+      <strong style="color:#ffaa00;">Soluzione rapida:</strong> Apri il file trascinandolo su <strong style="color:var(--text);">Google Chrome</strong> e poi nella barra indirizzi digita:<br><br>
+      <code style="background:var(--bg); padding:6px 12px; border-radius:2px; color:var(--accent); display:inline-block;">chrome://flags/#block-insecure-private-network-requests</code><br><br>
+      Oppure carica il file su <strong style="color:var(--text);">GitHub Pages</strong> o aprilo con l'estensione <strong style="color:var(--text);">Live Server</strong> di VS Code.
+    </p>
+  </div>
+
+  <!-- MATCH INPUT -->
+  <div class="card">
+    <div class="section-label">// Dati Partita</div>
+    <div class="teams-grid">
+      <div class="team-block">
+        <label>Squadra Casa</label>
+        <input type="text" id="team1" placeholder="es. AC Milan" />
+      </div>
+      <div class="team-block">
+        <label>Squadra Ospite</label>
+        <input type="text" id="team2" placeholder="es. Inter" />
+      </div>
+    </div>
+
+    <div class="section-label" style="margin-top:20px;">// Quote Bookmaker (1X2)</div>
+    <div class="odds-grid">
+      <div class="odd-block">
+        <label>1 (Casa)</label>
+        <input type="number" id="odd1" placeholder="2.10" step="0.01" min="1" />
+      </div>
+      <div class="odd-block">
+        <label>X (Pareggio)</label>
+        <input type="number" id="oddX" placeholder="3.40" step="0.01" min="1" />
+      </div>
+      <div class="odd-block">
+        <label>2 (Ospite)</label>
+        <input type="number" id="odd2" placeholder="3.60" step="0.01" min="1" />
+      </div>
+    </div>
+
+    <div id="impliedProbs" class="implied-probs" style="display:none"></div>
+
+    <div id="errorMsg" class="error-msg"></div>
+  </div>
+
+  <button class="btn" id="analyzeBtn" onclick="analyze()">Analizza Partita</button>
+
+  <!-- RESULT -->
+  <div class="card" id="result" style="margin-top:24px;">
+    <div class="section-label">// Verdetto BTTS Oracle</div>
+
+    <div class="result-header">
+      <div>
+        <div id="matchLabel" style="font-size:12px; color:var(--muted); margin-bottom:4px;"></div>
+        <div id="verdictText" class="verdict"></div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:10px; letter-spacing:2px; color:var(--muted); margin-bottom:4px;">CONFIDENZA</div>
+        <div id="confidenceNum" style="font-family:'Bebas Neue'; font-size:36px; letter-spacing:2px;"></div>
+      </div>
+    </div>
+
+    <div class="confidence-bar">
+      <div id="confidenceFill" class="confidence-fill" style="width:0%"></div>
+    </div>
+
+    <div class="prob-display">
+      <div class="prob-item btts">
+        <div class="prob-label">BTTS Probabilità</div>
+        <div class="prob-value" id="bttsProb">—</div>
+      </div>
+      <div class="prob-item nobtts">
+        <div class="prob-label">No BTTS Probabilità</div>
+        <div class="prob-value" id="nobttsProb">—</div>
+      </div>
+    </div>
+
+    <div id="analysisContent" class="analysis-text"></div>
+  </div>
+
+</div>
+
+<script>
+const API_KEY = 'AIzaSyCM37o8KM81czj5oC05UzQRGJ6Cf_ztckU';
+const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${API_KEY}`;
+
+// Calcola probabilità implicite dalle quote
+function updateImpliedProbs() {
+  const o1 = parseFloat(document.getElementById('odd1').value);
+  const oX = parseFloat(document.getElementById('oddX').value);
+  const o2 = parseFloat(document.getElementById('odd2').value);
+
+  if (!o1 || !oX || !o2 || o1 < 1 || oX < 1 || o2 < 1) {
+    document.getElementById('impliedProbs').style.display = 'none';
+    return;
+  }
+
+  const p1 = 1/o1, pX = 1/oX, p2 = 1/o2;
+  const total = p1 + pX + p2;
+  const n1 = (p1/total*100).toFixed(1);
+  const nX = (pX/total*100).toFixed(1);
+  const n2 = (p2/total*100).toFixed(1);
+  const margin = ((total - 1)*100).toFixed(1);
+
+  document.getElementById('impliedProbs').style.display = 'grid';
+  document.getElementById('impliedProbs').innerHTML = `
+    <div class="implied-prob-item"><div class="ip-label">Prob. 1</div><div class="ip-value">${n1}%</div></div>
+    <div class="implied-prob-item"><div class="ip-label">Prob. X</div><div class="ip-value">${nX}%</div></div>
+    <div class="implied-prob-item"><div class="ip-label">Prob. 2</div><div class="ip-value">${n2}%</div></div>
+    <div class="implied-prob-item" style="grid-column:1/-1; background:rgba(0,255,136,0.03);"><div class="ip-label">Margine Book</div><div class="ip-value" style="color:var(--muted);">${margin}%</div></div>
+  `;
+}
+
+['odd1','oddX','odd2'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updateImpliedProbs);
+});
+
+
+
+function buildPrompt(team1, team2, odd1, oddX, odd2) {
+  const p1 = (1/odd1), pX = (1/oddX), p2 = (1/odd2);
+  const total = p1+pX+p2;
+  const ip1 = (p1/total*100).toFixed(1);
+  const ipX = (pX/total*100).toFixed(1);
+  const ip2 = (p2/total*100).toFixed(1);
+  const margin = ((total-1)*100).toFixed(2);
+
+  return `Sei un esperto analista statistico di calcio con accesso completo a database storici. Devi analizzare questa partita per determinare se si tratterà di un BTTS (Both Teams To Score - entrambe le squadre segnano) o No BTTS.
+
+DATI PARTITA:
+- Squadra Casa: ${team1}
+- Squadra Ospite: ${team2}
+- Quota 1 (vittoria casa): ${odd1} → Probabilità implicita: ${ip1}%
+- Quota X (pareggio): ${oddX} → Probabilità implicita: ${ipX}%
+- Quota 2 (vittoria ospite): ${odd2} → Probabilità implicita: ${ip2}%
+- Margine del bookmaker: ${margin}%
+
+ANALISI RICHIESTA - Basati su tutte le statistiche disponibili e fornisci:
+
+1. STATISTICHE RECENTI (ultime 5-10 partite di ciascuna squadra):
+   - Media gol segnati per partita
+   - Media gol subiti per partita
+   - Percentuale partite con BTTS
+   - Forma recente (W/D/L)
+   - Partite con clean sheet
+
+2. ANALISI QUOTE vs BTTS:
+   - Spiega cosa le quote dicono sulla forza offensiva/difensiva di entrambe
+   - Squadra favorita dal bookmaker e implicazioni per il BTTS
+   - Confronta margine bookmaker con probabilità di gol
+
+3. CONTESTO AGGIUNTIVO:
+   - Informazioni campionato/competizione se note
+   - Head to head recente tra le squadre
+   - Giocatori chiave assenti noti o infortuni
+   - Motivazioni tattiche (squadra in fuga, in lotta retrocessione, etc.)
+
+4. CALCOLO PROBABILITÀ BTTS:
+   Fornisci una stima percentuale:
+   - Probabilità BTTS: XX%
+   - Probabilità No BTTS: XX%
+
+5. VERDETTO FINALE:
+   - BTTS oppure NO_BTTS (scrivi esattamente una di queste due opzioni in maiuscolo)
+   - Livello confidenza da 1-100
+   - Motivazione sintetica finale (2-3 frasi)
+
+Formatta la risposta in modo chiaro con sezioni distinte. Sii preciso, usa numeri reali se li conosci, altrimenti indica stime basate sul livello generale delle squadre.`;
+}
+
+async function analyze() {
+  const team1 = document.getElementById('team1').value.trim();
+  const team2 = document.getElementById('team2').value.trim();
+  const odd1 = parseFloat(document.getElementById('odd1').value);
+  const oddX = parseFloat(document.getElementById('oddX').value);
+  const odd2 = parseFloat(document.getElementById('odd2').value);
+
+  const errEl = document.getElementById('errorMsg');
+  errEl.style.display = 'none';
+
+  if (!team1 || !team2) { showError('Inserisci i nomi di entrambe le squadre.'); return; }
+  if (!odd1 || !oddX || !odd2 || odd1 < 1 || oddX < 1 || odd2 < 1) { showError('Inserisci quote valide (≥ 1.01) per tutti e 3 gli esiti.'); return; }
+
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>ANALISI IN CORSO...';
+  document.getElementById('result').style.display = 'none';
+
+  try {
+    const prompt = buildPrompt(team1, team2, odd1, oddX, odd2);
+
+    const res = await fetch(GEMINI_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.3, maxOutputTokens: 2048 }
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error?.message || `Errore API: ${res.status}`);
+    }
+
+    const data = await res.json();
+    const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+
+    if (!text) throw new Error('Nessuna risposta ricevuta da Gemini.');
+
+    parseAndDisplay(team1, team2, text);
+
+  } catch(e) {
+    if (e.message === 'Failed to fetch' || e.name === 'TypeError') {
+      document.getElementById('corsWarning').style.display = 'block';
+      showError('Errore di rete (CORS). Vedi il banner giallo sopra per la soluzione.');
+    } else {
+      showError(e.message);
+    }
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = 'Analizza Partita';
+  }
+}
+
+function parseAndDisplay(team1, team2, text) {
+  // Estrai verdetto
+  let isBTTS = true;
+  const noMatch = text.match(/\bNO_BTTS\b/i);
+  const bttsMatch = text.match(/\bBTTS\b/i);
+  if (noMatch) isBTTS = false;
+  else if (bttsMatch) isBTTS = true;
+
+  // Estrai probabilità BTTS
+  let bttsProb = null;
+  const probMatches = text.match(/(?:probabilit[àa]\s*btts|btts\s*probabilit[àa])[:\s]*(\d+(?:\.\d+)?)\s*%/i);
+  if (probMatches) bttsProb = parseFloat(probMatches[1]);
+  else {
+    // fallback: cerca XX% dopo "BTTS:"
+    const m = text.match(/BTTS[:\s]+(\d+)%/i);
+    if (m) bttsProb = parseFloat(m[1]);
+  }
+  if (!bttsProb) bttsProb = isBTTS ? 62 : 38;
+
+  // Estrai confidenza
+  let conf = null;
+  const confMatch = text.match(/(?:confidenza|confidence)[:\s]*(\d+)/i);
+  if (confMatch) conf = parseInt(confMatch[1]);
+  else conf = isBTTS ? 65 : 65;
+
+  // Display
+  document.getElementById('result').style.display = 'block';
+  document.getElementById('matchLabel').textContent = `${team1} vs ${team2}`;
+
+  const verdictEl = document.getElementById('verdictText');
+  const fillEl = document.getElementById('confidenceFill');
+  const confNumEl = document.getElementById('confidenceNum');
+
+  if (isBTTS) {
+    verdictEl.textContent = 'BTTS ✓';
+    verdictEl.className = 'verdict btts';
+    fillEl.className = 'confidence-fill btts';
+    confNumEl.style.color = 'var(--accent)';
+  } else {
+    verdictEl.textContent = 'NO BTTS ✗';
+    verdictEl.className = 'verdict nobtts';
+    fillEl.className = 'confidence-fill nobtts';
+    confNumEl.style.color = 'var(--accent2)';
+  }
+
+  confNumEl.textContent = conf + '%';
+  setTimeout(() => { fillEl.style.width = conf + '%'; }, 100);
+
+  document.getElementById('bttsProb').textContent = bttsProb.toFixed(0) + '%';
+  document.getElementById('nobttsProb').textContent = (100 - bttsProb).toFixed(0) + '%';
+
+  // Formatta il testo di analisi
+  let formatted = text
+    .replace(/\*\*(.*?)\*\*/g, '<strong style="color:var(--accent)">$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/^#{1,3}\s+(.+)$/gm, '<h3>$1</h3>')
+    .replace(/\bBTTS\b(?!\s*✓)/g, '<span style="color:var(--accent);font-weight:500">BTTS</span>')
+    .replace(/\bNO_BTTS\b/g, '<span style="color:var(--accent2);font-weight:500">NO BTTS</span>');
+
+  document.getElementById('analysisContent').innerHTML = formatted;
+  document.getElementById('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function showError(msg) {
+  const el = document.getElementById('errorMsg');
+  el.textContent = '⚠ ' + msg;
+  el.style.display = 'block';
+}
+</script>
+</body>
+</html>
